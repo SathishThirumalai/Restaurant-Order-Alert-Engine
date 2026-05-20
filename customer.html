@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Food - AlertEngine</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --bg-color: #0f172a;
+        --card-bg: rgba(30, 41, 59, 0.6);
+        --primary: #6366f1;
+        --primary-hover: #4f46e5;
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --border: rgba(255, 255, 255, 0.08);
+        
+        --placed: #3b82f6;
+        --preparing: #f59e0b;
+        --ready: #10b981;
+        --delivered: #8b5cf6;
+        --delayed: #ef4444;
+    }
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+    
+    body { 
+        background-color: var(--bg-color); 
+        background-image: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.15), transparent 40%);
+        color: var(--text-main); 
+        min-height: 100vh;
+        padding: 40px 20px;
+    }
+    
+    .glass {
+        background: var(--card-bg);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--border);
+    }
+    
+    .container {
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+    
+    .header { text-align: center; margin-bottom: 40px; animation: fadeInDown 0.5s ease;}
+    .header h1 { font-size: 32px; font-weight: 700; margin-bottom: 10px; }
+    .header p { color: var(--text-muted); font-size: 15px; }
+    
+    /* Food Menu */
+    .menu-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 24px;
+        margin-bottom: 40px;
+        animation: fadeInUp 0.6s ease;
+    }
+    
+    .food-card {
+        border-radius: 16px;
+        overflow: hidden;
+        transition: 0.3s;
+        display: flex;
+        flex-direction: column;
+    }
+    .food-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+    
+    .food-img { height: 160px; width: 100%; object-fit: cover; }
+    .food-info { padding: 20px; display: flex; flex-direction: column; flex: 1; }
+    .food-info h3 { font-size: 18px; margin-bottom: 5px; }
+    .food-info p { color: var(--primary); font-weight: 600; font-size: 16px; margin-bottom: 15px; }
+    
+    .btn { background: var(--primary); color: white; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.3s; text-align: center; width: 100%; }
+    .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { background: rgba(255,255,255,0.1); color: var(--text-muted); cursor: not-allowed; }
+    
+    /* Checkout & Tracking section */
+    .bottom-section {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        animation: fadeInUp 0.7s ease;
+    }
+    
+    .checkout-card, .tracking-card {
+        padding: 25px;
+        border-radius: 16px;
+    }
+    
+    .section-title { font-size: 20px; font-weight: 600; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    
+    /* Cart */
+    .cart-items { min-height: 50px; margin-bottom: 20px; }
+    .cart-item { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; color: var(--text-muted); }
+    
+    .input-box { width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--border); color: white; padding: 12px 16px; border-radius: 10px; font-size: 15px; outline: none; transition: 0.3s; margin-bottom: 15px; }
+    .input-box:focus { border-color: var(--primary); }
+    
+    /* Tracking */
+    .tracking-info { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; }
+    .tracking-id { font-size: 18px; color: var(--text-muted); margin-bottom: 15px; }
+    .status-badge { padding: 12px 24px; border-radius: 30px; font-size: 18px; font-weight: 700; letter-spacing: 1px; display: inline-block; }
+    
+    .b-PLACED { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .b-PREPARING { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .b-READY { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .b-DELIVERED { background: rgba(139, 92, 246, 0.15); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.3); }
+    .b-DELAYED { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); animation: pulseAlert 2s infinite; }
+    
+    /* Animations */
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulseAlert { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+    
+    @media(max-width: 768px) {
+        .bottom-section { grid-template-columns: 1fr; }
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🍽️ Order Your Food</h1>
+        <p>Fast, fresh, and delivered hot.</p>
+    </div>
+
+    <!-- Food Menu -->
+    <div class="menu-grid">
+        <div class="food-card glass">
+            <img src="https://images.unsplash.class/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=80" alt="Burger" class="food-img" onerror="this.src='https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=80'">
+            <div class="food-info">
+                <h3>Classic Burger</h3>
+                <p>$8.99</p>
+                <div style="margin-top:auto">
+                    <button class="btn" onclick="addToCart('Classic Burger', 8.99)">Add to Order</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="food-card glass">
+            <img src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=500&q=80" alt="Pizza" class="food-img">
+            <div class="food-info">
+                <h3>Pepperoni Pizza</h3>
+                <p>$14.99</p>
+                <div style="margin-top:auto">
+                    <button class="btn" onclick="addToCart('Pepperoni Pizza', 14.99)">Add to Order</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="food-card glass">
+            <img src="https://images.unsplash.com/photo-1564834724105-918b73d1b9e0?auto=format&fit=crop&w=500&q=80" alt="Fries" class="food-img">
+            <div class="food-info">
+                <h3>Crispy Fries</h3>
+                <p>$3.99</p>
+                <div style="margin-top:auto">
+                    <button class="btn" onclick="addToCart('Crispy Fries', 3.99)">Add to Order</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="food-card glass">
+            <img src="https://images.unsplash.com/photo-1544148103-0773bf10d330?auto=format&fit=crop&w=500&q=80" alt="Drink" class="food-img">
+            <div class="food-info">
+                <h3>Cold Soda</h3>
+                <p>$2.49</p>
+                <div style="margin-top:auto">
+                    <button class="btn" onclick="addToCart('Cold Soda', 2.49)">Add to Order</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Section -->
+    <div class="bottom-section">
+        <!-- Checkout -->
+        <div class="checkout-card glass">
+            <div class="section-title">Your Order</div>
+            <div class="cart-items" id="cartItems">
+                <div class="cart-item"><em>Your cart is empty</em></div>
+            </div>
+            
+            <input type="text" id="customerName" class="input-box" placeholder="Enter your full name" autocomplete="off">
+            <button class="btn" id="placeOrderBtn" onclick="placeOrder()">Place Order</button>
+        </div>
+
+        <!-- Live Tracking -->
+        <div class="tracking-card glass">
+            <div class="section-title">Live Tracking</div>
+            <div class="tracking-info" id="trackingPanel">
+                <p style="color: var(--text-muted); font-size: 15px;">Place an order to see live tracking.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let cart = [];
+    let currentOrderId = null;
+    let trackInterval = null;
+    const API = "/api";
+
+    function addToCart(item, price) {
+        cart.push({ item, price });
+        renderCart();
+    }
+
+    function renderCart() {
+        const cartDiv = document.getElementById("cartItems");
+        if (cart.length === 0) {
+            cartDiv.innerHTML = `<div class="cart-item"><em>Your cart is empty</em></div>`;
+            return;
+        }
+        
+        let html = '';
+        let total = 0;
+        cart.forEach(c => {
+            html += `<div class="cart-item"><span>${c.item}</span> <span>$${c.price.toFixed(2)}</span></div>`;
+            total += c.price;
+        });
+        html += `<div class="cart-item" style="border-top:1px solid rgba(255,255,255,0.1); padding-top:10px; font-weight:bold; color:white; margin-top:10px;"><span>Total</span> <span>$${total.toFixed(2)}</span></div>`;
+        cartDiv.innerHTML = html;
+    }
+
+    async function placeOrder() {
+        if (cart.length === 0) {
+            alert("Please add food to your order first.");
+            return;
+        }
+        const name = document.getElementById("customerName").value;
+        if (!name.trim()) {
+            alert("Please enter your name.");
+            return;
+        }
+
+        // Combine name and cart items for admin view
+        const itemsList = cart.map(c => c.item).join(', ');
+        const dbName = `${name} (${itemsList})`;
+
+        try {
+            document.getElementById("placeOrderBtn").innerText = "Placing...";
+            document.getElementById("placeOrderBtn").disabled = true;
+
+            const res = await fetch(`${API}/orders`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ customer_name: dbName, status: "PLACED" })
+            });
+
+            if(res.ok) {
+                const data = await res.json();
+                currentOrderId = data.id;
+                
+                // Reset cart
+                cart = [];
+                renderCart();
+                document.getElementById("customerName").value = "";
+                
+                // Start Tracking
+                startTracking();
+            } else {
+                alert("Failed to place order");
+            }
+        } catch(e) {
+            console.error(e);
+            alert("Error placing order");
+        } finally {
+            document.getElementById("placeOrderBtn").innerText = "Place Order";
+            document.getElementById("placeOrderBtn").disabled = false;
+        }
+    }
+
+    function startTracking() {
+        if(trackInterval) clearInterval(trackInterval);
+        
+        updateTrackingUI({ id: currentOrderId, status: "PLACED" });
+        
+        // Poll every 3 seconds
+        trackInterval = setInterval(async () => {
+            if(!currentOrderId) return;
+            try {
+                const res = await fetch(`${API}/orders/${currentOrderId}`);
+                if(res.ok) {
+                    const orderData = await res.json();
+                    updateTrackingUI(orderData);
+                    
+                    if(orderData.status === "DELIVERED") {
+                        clearInterval(trackInterval);
+                    }
+                }
+            } catch(e) {
+                console.error("Tracking error", e);
+            }
+        }, 3000);
+    }
+
+    function updateTrackingUI(order) {
+        const panel = document.getElementById("trackingPanel");
+        
+        let statusText = "Order Placed";
+        let extraMsg = "Waiting for the kitchen to accept your order.";
+        
+        if (order.status === "PREPARING") {
+            statusText = "Preparing Food";
+            extraMsg = "The chefs are making your delicious meal!";
+        } else if (order.status === "READY") {
+            statusText = "Ready for Pickup/Delivery";
+            extraMsg = "Your food is fresh, hot, and ready!";
+        } else if (order.status === "DELIVERED") {
+            statusText = "Delivered & Completed";
+            extraMsg = "Enjoy your meal! Thank you for ordering.";
+        } else if (order.status === "DELAYED") {
+            statusText = "Slightly Delayed";
+            extraMsg = "We are very busy, but your food is almost done!";
+        }
+
+        panel.innerHTML = `
+            <div class="tracking-id">Order #${order.id}</div>
+            <div class="status-badge b-${order.status}" style="margin-bottom:20px;">
+                ${statusText}
+            </div>
+            <p style="color: var(--text-muted); font-size: 15px;">${extraMsg}</p>
+        `;
+    }
+</script>
+</body>
+</html>
